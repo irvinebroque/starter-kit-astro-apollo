@@ -503,12 +503,62 @@ The remainder of the deployment will depend on the hosting platform being used a
 
 #### Frontend (Astro) Deployment
 
-Your Astro frontend can be deployed to any static hosting provider that supports SSR (Server-Side Rendering). Popular options include:
+Your Astro frontend can be deployed to any hosting provider that supports Astro SSR (Server-Side Rendering). Popular options include:
+- [Cloudflare Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/)
 - Netlify
 - Vercel
 - Cloudflare Pages
 - AWS Amplify
-There are a number of tutorials in the [Astro documentation](https://docs.astro.build/en/guides/deploy/#deployment-guides) to use as a starting point. The only modifications are the extra environment variable, `APOS_EXTERNAL_FRONT_KEY=a_random_string` set to the same string as your backend project, and to make sure that you are specifying the `frontend` folder as the root of the project.
+
+There are a number of tutorials in the [Astro documentation](https://docs.astro.build/en/guides/deploy/#deployment-guides) to use as a starting point. The only modifications are setting `APOS_HOST` to your backend URL and the extra environment variable `APOS_EXTERNAL_FRONT_KEY=a_random_string` to the same string as your backend project, and making sure that you are specifying the `frontend` folder as the root of the project.
+
+#### Cloudflare Workers Deployment Example
+
+You can deploy the Astro SSR frontend to [Cloudflare Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/) with the [`cf` CLI](https://developers.cloudflare.com/cf/) or directly from Git with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
+
+1. Install the `cf` CLI, ensure `astro` (v7+) and `@apostrophecms/apostrophe-astro` are up to date in `frontend/`, and run automatic configuration:
+   ```bash
+   npm install --global cf
+   cd frontend
+   cf init .
+   ```
+   `cf init .` detects Astro, installs `@astrojs/cloudflare`, switches `adapter` in `frontend/astro.config.mjs` to `cloudflare()`, adds a `deploy` script, and generates [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/). You can remove the unused `@astrojs/node` import from `frontend/astro.config.mjs` afterward.
+
+   > **Note:** The `cf` CLI requires Astro 7 or later (`@apostrophecms/apostrophe-astro` supports Astro 5–7). If you stay on Astro 5, follow the [Astro on Cloudflare Workers guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/) with `@astrojs/cloudflare`.
+
+2. Enable Node.js compatibility (`nodejs_compat`, required by `@apostrophecms/apostrophe-astro`) and declare `APOS_EXTERNAL_FRONT_KEY` as a secret in the generated `frontend/cloudflare.config.ts`:
+   ```ts
+   import { bindings, defineConfig } from 'cf/config';
+   import * as entrypoint from '@astrojs/cloudflare/entrypoints/server' with { type: 'cf-worker' };
+
+   export default defineConfig({
+     worker: {
+       name: 'apollo-frontend',
+       compatibilityDate: '2026-12-01',
+       compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
+       entrypoint,
+       env: {
+         ASSETS: bindings.assets(),
+         APOS_EXTERNAL_FRONT_KEY: bindings.secret(),
+       },
+       observability: {
+         enabled: true,
+       },
+     },
+   });
+   ```
+
+3. Test locally with `cf dev` (with `APOS_EXTERNAL_FRONT_KEY=dev` in `frontend/.dev.vars`), then authenticate and deploy with `APOS_HOST` pointing to your deployed ApostropheCMS backend and your production `APOS_EXTERNAL_FRONT_KEY` in a gitignored secrets file (such as `frontend/.dev.vars.production`):
+   ```bash
+   cf auth login
+   APOS_HOST=https://your-backend-url cf deploy --secrets-file .dev.vars.production
+   ```
+
+4. **Deploying from Git (optional):** Connect your repository in [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with:
+   - **Root directory**: `frontend`
+   - **Build command**: `npx cf build`
+   - **Deploy command**: `npx cf deploy --prebuilt --mode production`
+   - **Environment variables**: set `APOS_HOST` (build variable) and `APOS_EXTERNAL_FRONT_KEY` (secret) to match your backend.
 
 #### Netlify Deployment Example
 
