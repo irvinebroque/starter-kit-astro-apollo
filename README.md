@@ -516,15 +516,15 @@ There are a number of tutorials in the [Astro documentation](https://docs.astro.
 
 You can deploy the Astro SSR frontend to [Cloudflare Workers](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/) with the [`cf` CLI](https://developers.cloudflare.com/cf/) or directly from Git with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/).
 
-1. Install the `cf` CLI, ensure `astro` (v7+) and `@apostrophecms/apostrophe-astro` are up to date in `frontend/`, and run automatic configuration:
+1. This starter ships with Astro 5. For `cf` SSR setup, use the latest patch of Node.js 24 LTS and [upgrade the frontend to Astro 7](https://docs.astro.build/en/guides/upgrade-to/v7/), including compatible versions of Vite, `@astrojs/node` and `@apostrophecms/apostrophe-astro`. Then install the latest CLI and run automatic configuration:
    ```bash
-   npm install --global cf
+   npm install --global cf@latest
    cd frontend
    cf init .
    ```
    `cf init .` detects Astro, installs `@astrojs/cloudflare`, switches `adapter` in `frontend/astro.config.mjs` to `cloudflare()`, adds a `deploy` script, and generates [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/). You can remove the unused `@astrojs/node` import from `frontend/astro.config.mjs` afterward.
 
-   > **Note:** The `cf` CLI requires Astro 7 or later (`@apostrophecms/apostrophe-astro` supports Astro 5–7). If you stay on Astro 5, follow the [Astro on Cloudflare Workers guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/) with `@astrojs/cloudflare`.
+   > **Note:** The `cf` CLI requires Astro 7 or later (`@apostrophecms/apostrophe-astro` supports Astro 5–7). If you stay on Astro 5, use [Wrangler](https://developers.cloudflare.com/workers/framework-guides/web-apps/astro/) with a compatible adapter (`@astrojs/cloudflare@12` for Astro 5.7+).
 
 2. Enable Node.js compatibility (`nodejs_compat`, required by `@apostrophecms/apostrophe-astro`) and declare `APOS_EXTERNAL_FRONT_KEY` as a secret in the generated `frontend/cloudflare.config.ts`:
    ```ts
@@ -557,8 +557,8 @@ You can deploy the Astro SSR frontend to [Cloudflare Workers](https://developers
 4. **Deploying from Git (optional):** Connect your repository in [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) with:
    - **Root directory**: `frontend`
    - **Build command**: `npx cf build`
-   - **Deploy command**: `npx cf deploy --prebuilt --mode production`
-   - **Environment variables**: set `APOS_HOST` (build variable) and `APOS_EXTERNAL_FRONT_KEY` (secret) to match your backend.
+   - **Deploy command**: `npx cf deploy --prebuilt`
+   - **Environment variables**: set `APOS_HOST` in **Build variables**. Set `APOS_EXTERNAL_FRONT_KEY` as a [Worker runtime secret](https://developers.cloudflare.com/workers/configuration/secrets/), not just a build secret. Both must match your backend.
 
 #### Netlify Deployment Example
 
